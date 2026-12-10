@@ -29,6 +29,14 @@ def cmd_inspect(a):
             print(f"  {lo:>3}-{hi if hi < 1e9 else 'inf':>3} px: {100 * np.mean((sizes >= lo) & (sizes < hi)):5.1f}%")
 
 
+def cmd_convert(a):
+    from . import convert
+
+    d = convert.visdrone(a.root, a.prefix)
+    coco.save(d, a.out)
+    print(f"[convert] {len(d['images'])} images, {len(d['annotations'])} boxes -> {a.out}")
+
+
 def cmd_split(a):
     from . import split
 
@@ -98,6 +106,13 @@ def main(argv=None):
     s = sp.add_parser("inspect", help="dataset stats: videos, classes, object-size distribution")
     s.add_argument("ann", nargs="+", help="COCO files; 'file.json:prefix/' prepends prefix to file names")
     s.set_defaults(fn=cmd_inspect)
+
+    s = sp.add_parser("convert", help="convert another format to COCO (keeps the video id)")
+    s.add_argument("root", help="folder with images/ and annotations/")
+    s.add_argument("--format", choices=["visdrone"], default="visdrone")
+    s.add_argument("--prefix", default="", help="prepended to file names, e.g. train/")
+    s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_convert)
 
     s = sp.add_parser("split", help="make train/val/test split by video (leak-free) or random (leaky)")
     s.add_argument("ann", nargs="+", help="COCO files, merged first; 'file.json:prefix/' prepends prefix to file names")

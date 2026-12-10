@@ -1,0 +1,23 @@
+{
+  "mode": "video",
+  "seed": 0,
+  "group_key": "video_id",
+  "n_groups": 321,
+  "splits": {
+    "train": {
+      "images": 6085,
+      "objects": 329840,
+      "videos": 123
+    },
+    "val": {
+      "images": 1225,
+      "objects": 70759,
+      "videos": 99
+    },
+    "test": {
+      "images": 1319,
+      "objects": 70664,
+      "videos": 99
+    }
+  }
+}

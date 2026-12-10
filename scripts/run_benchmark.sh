@@ -17,6 +17,8 @@ DATA=${DATA:?set DATA to the dataset root}
 IMG_ROOT=${IMG_ROOT:-$DATA/images}
 ANN_TRAIN=${ANN_TRAIN:-$DATA/annotations/instances_train.json:train/}
 ANN_VAL=${ANN_VAL:-$DATA/annotations/instances_val.json:val/}
+ANNS=${ANNS:-"$ANN_TRAIN $ANN_VAL"}   # all labelled COCO files, merged then re-split by video
+E0_MAP=${E0_MAP:-'{"person":"swimmer","boat":"boat"}'}  # COCO class -> dataset class for the no-training baseline
 OUT=${OUT:-results}
 GPU=${GPU:-0}
 TILE=${TILE:-640}
@@ -31,12 +33,12 @@ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 step() { echo; echo "=== $*"; }
 
 step "0. dataset stats"
-[ -f "$OUT/inspect.txt" ] || sobench inspect "$ANN_TRAIN" "$ANN_VAL" | tee "$OUT/inspect.txt"
+[ -f "$OUT/inspect.txt" ] || sobench inspect $ANNS | tee "$OUT/inspect.txt"
 
 step "1. splits: by video (leak-free) and random frames (the common mistake)"
 KEY=${KEY:-auto}   # set KEY=hash if inspect reports no video key
 for mode in video random; do
-  [ -f "$OUT/split_$mode/test.json" ] || sobench split "$ANN_TRAIN" "$ANN_VAL" --by $mode --key $KEY --images "$IMG_ROOT" --seed 0 --out "$OUT/split_$mode"
+  [ -f "$OUT/split_$mode/test.json" ] || sobench split $ANNS --by $mode --key $KEY --images "$IMG_ROOT" --seed 0 --out "$OUT/split_$mode"
 done
 
 step "2. leak check"
@@ -51,8 +53,9 @@ pred_and_report() {  # name, then sobench predict args
   [ -f "$OUT/reports/$name/metrics.json" ] || sobench report --gt "$TEST" --preds "$OUT/preds/$name.json" --images "$IMG_ROOT" --out "$OUT/reports/$name" --score-thr "$SCORE" --name "$name" > /dev/null
 }
 
-step "3. off-the-shelf COCO detector (person->swimmer, boat->boat), no training"
-pred_and_report e0_coco_full --weights "$YOLO" --imgsz 640 --name-map '{"person":"swimmer","boat":"boat"}'
+step "3. off-the-shelf COCO detector, no training ($E0_MAP)"
+pred_and_report e0_coco_full --weights "$YOLO" --imgsz 640 --name-map "$E0_MAP"
+pred_and_report e0_coco_sliced --weights "$YOLO" --imgsz 640 --mode slice+full --tile $TILE --name-map "$E0_MAP"
 
 step "4. exports"
 S=$OUT/split_video

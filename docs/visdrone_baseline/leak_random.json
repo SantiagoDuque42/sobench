@@ -1,0 +1,14 @@
+{
+  "group_key": "video_id",
+  "videos_a": 304,
+  "videos_b": 206,
+  "shared_videos": 198,
+  "b_images_in_shared_videos": 1287,
+  "b_images_in_shared_videos_pct": 99.38,
+  "hash_bits": 256,
+  "near_dup_threshold_bits": 10,
+  "b_images_hashed": 1295,
+  "b_near_duplicates": 2,
+  "b_near_duplicates_pct": 0.15,
+  "median_nearest_distance_bits": 84.0
+}

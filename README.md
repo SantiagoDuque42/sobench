@@ -5,7 +5,7 @@ Most detection models look fine on a validation set and miss the objects that ma
 1. **The validation number is inflated.** Frames from the same drone video end up in both train and test, so the model is graded on near-copies of what it trained on.
 2. **mAP hides object size.** A model can be excellent above 32 px and nearly blind below 12 px, and the overall score barely shows it.
 
-`sobench` is a small, dependency-light toolkit that makes both visible, plus a reproducible benchmark on the public [SeaDronesSee](https://seadronessee.cs.uni-tuebingen.de) maritime search-and-rescue dataset (CC0) that compares the usual fixes: slicing (SAHI-style) inference, training on tiles, and a stronger detector (RF-DETR).
+`sobench` is a small, dependency-light toolkit that makes both visible, plus a reproducible benchmark on the public [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) drone dataset, with the maritime [SeaDronesSee](https://seadronessee.cs.uni-tuebingen.de) dataset as a second target, that compares the usual fixes: slicing (SAHI-style) inference, training on tiles, and a stronger detector (RF-DETR).
 
 ## What it does
 
@@ -21,6 +21,8 @@ Most detection models look fine on a validation set and miss the objects that ma
 
 Size buckets are `<8, 8–16, 16–32, 32–64, ≥64 px` (square root of box area, original resolution). Per-bucket AP follows the COCO convention; the all-size AP50 is unit-tested against `pycocotools`.
 
+What the leak check can and can't see: the shared-video count is exact when a video id exists. The perceptual-hash check catches near-identical frames, as from hovering drones or consecutive video frames, but it doesn't catch the same scene seen from a shifted viewpoint. On VisDrone, a random split put 99% of test images in clips that also appear in train, yet only 0.2–0.7% were hash near-duplicates, because frames are sampled far apart while the drone moves. The training gap between a random and a video split (step 8 of the benchmark) is the real measure of the leak.
+
 Why "alert recall"? At 6 px, a one-pixel offset can push IoU below 0.5 even when the detector clearly found the object. When the product is an alert ("someone is in the water here"), a centre hit is the number the operator cares about. Both are reported, side by side.
 
 ## Install
@@ -30,6 +32,16 @@ pip install -e ".[yolo]"          # Ultralytics + PyTorch
 pip install -e ".[rfdetr]"        # optional, for RF-DETR
 pip install -e ".[dev]" && pytest # tests
 ```
+
+## Run the VisDrone benchmark (available now)
+
+```bash
+DATA=/data/visdrone GPU=0 bash scripts/run_visdrone.sh
+```
+
+This downloads VisDrone2019-DET (about 2 GB, from the Ultralytics mirror of the official zips) and converts it to COCO. Each image keeps its video-clip id, which is the first field of the file name, e.g. `0000001_02999_d_0000005.jpg`. It then pools train, val and test-dev (8,629 images, 321 clips) and re-splits them by clip. The off-the-shelf baseline maps COCO classes to VisDrone ones (person→pedestrian, car, bus, truck, motorcycle→motor, bicycle). Classes without a COCO equivalent score zero for that run, so read its per-class table.
+
+VisDrone has no stated licence. Publishing benchmark results and code is standard practice, but don't redistribute the images, and ask the VisDrone team before you use it commercially (e.g. to train a model for a client).
 
 ## Run the SeaDronesSee benchmark
 
