@@ -57,6 +57,8 @@ The official test labels are not public, so the labelled train+val pool is re-sp
 | e4 | RF-DETR (medium) | 640 px tiles | full frame + 640 px slices |
 | leak | same recipe as e1 | random-frame split | evaluated on its own random test split |
 
+e0 can only predict swimmer and boat, so read its per-class table; its macro AP counts the other classes as zero.
+
 All runs evaluate on the same video-split test set, except *leak*, whose point is to show how much a random split flatters the same recipe.
 
 ### Compute

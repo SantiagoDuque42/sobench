@@ -27,7 +27,7 @@ RFDETR_EPOCHS=${RFDETR_EPOCHS:-30}
 SCORE=${SCORE:-0.3}              # operating point used in the reports
 SKIP_RFDETR=${SKIP_RFDETR:-0}
 
-mkdir -p "$OUT"
+mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 step() { echo; echo "=== $*"; }
 
 step "0. dataset stats"
@@ -62,12 +62,12 @@ R=$OUT/split_random
 [ -f "$OUT/yolo_full_random/data.yaml" ] || sobench export --split train=$R/train.json --split val=$R/val.json --images "$IMG_ROOT" --out "$OUT/yolo_full_random"
 
 step "5. YOLO fine-tuned on full frames @640 (the usual baseline)"
-[ -f "$OUT/runs/full/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_full/data.yaml imgsz=640 epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$PWD/$OUT/runs name=full exist_ok=True
+[ -f "$OUT/runs/full/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_full/data.yaml imgsz=640 epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$OUT/runs name=full exist_ok=True
 pred_and_report e1_yolo_full --weights "$OUT/runs/full/weights/best.pt" --imgsz 640 --classes "$OUT/yolo_full/classes.json"
 pred_and_report e2_yolo_full_sliced --weights "$OUT/runs/full/weights/best.pt" --imgsz 640 --mode slice+full --tile $TILE --classes "$OUT/yolo_full/classes.json"
 
 step "6. YOLO fine-tuned on ${TILE}px tiles + sliced inference"
-[ -f "$OUT/runs/tiles/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_tiles/data.yaml imgsz=$TILE epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$PWD/$OUT/runs name=tiles exist_ok=True
+[ -f "$OUT/runs/tiles/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_tiles/data.yaml imgsz=$TILE epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$OUT/runs name=tiles exist_ok=True
 pred_and_report e3_yolo_tiles_sliced --weights "$OUT/runs/tiles/weights/best.pt" --imgsz $TILE --mode slice+full --tile $TILE --classes "$OUT/yolo_tiles/classes.json"
 
 if [ "$SKIP_RFDETR" != 1 ]; then
@@ -78,7 +78,7 @@ if [ "$SKIP_RFDETR" != 1 ]; then
 fi
 
 step "8. leak demo: same recipe as step 5, trained and tested on a random-frame split"
-[ -f "$OUT/runs/full_random/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_full_random/data.yaml imgsz=640 epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$PWD/$OUT/runs name=full_random exist_ok=True
+[ -f "$OUT/runs/full_random/weights/best.pt" ] || yolo detect train model=$YOLO data=$OUT/yolo_full_random/data.yaml imgsz=640 epochs=$YOLO_EPOCHS batch=16 device=$GPU project=$OUT/runs name=full_random exist_ok=True
 RT=$OUT/split_random/test.json
 [ -f "$OUT/preds/leak_random.json" ] || sobench predict --gt "$RT" --images "$IMG_ROOT" --out "$OUT/preds/leak_random.json" --weights "$OUT/runs/full_random/weights/best.pt" --classes "$OUT/yolo_full_random/classes.json" --device "$GPU"
 [ -f "$OUT/reports/leak_random/metrics.json" ] || sobench report --gt "$RT" --preds "$OUT/preds/leak_random.json" --out "$OUT/reports/leak_random" --score-thr "$SCORE" --name "random split (leaky)" > /dev/null
